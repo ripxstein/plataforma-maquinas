@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CoursePage;
 use App\Models\Module;
 use App\Models\ModuleItem;
 use App\Models\Problem;
@@ -43,6 +44,22 @@ class MarkerLinkService
             }
         }
 
+        foreach (CoursePage::select('id', 'slug', 'title', 'content')->orderBy('id')->get() as $page) {
+            $routeName = $page->studentRouteName();
+            if (! $routeName) {
+                continue;
+            }
+            foreach (SitemapService::extractMarkers($page->content) as $marker) {
+                $result[] = $marker + [
+                    'source' => 'course_page',
+                    'source_id' => $page->id,
+                    'module_title' => 'Páginas del curso',
+                    'section_title' => $page->title,
+                    'url' => route($routeName),
+                ];
+            }
+        }
+
         return $result;
     }
 
@@ -54,6 +71,26 @@ class MarkerLinkService
         $markerId = $target['marker_id'] ?? null;
         if (! $id || ! is_string($markerId) || strlen($markerId) > 128) {
             return $this->blocked('El enlace a esta marca no es válido.');
+        }
+        if ($source === 'course_page') {
+            $page = CoursePage::find($id);
+            $routeName = $page?->studentRouteName();
+            if (! $page || ! collect(SitemapService::extractMarkers($page->content))->contains('marker_id', $markerId)) {
+                return $this->blocked('Esta marca ya no existe. Pide al profesor que actualice el hipervínculo.');
+            }
+            if (! $routeName) {
+                return $this->blocked('Este contenido no está disponible actualmente.');
+            }
+
+            return [
+                'ok' => true,
+                'course_page_id' => $page->id,
+                'item_id' => null,
+                'problem_id' => null,
+                'step_id' => null,
+                'marker_id' => $markerId,
+                'url' => route($routeName),
+            ];
         }
         $record = match ($source) {
             'reading' => ModuleItem::find($id),

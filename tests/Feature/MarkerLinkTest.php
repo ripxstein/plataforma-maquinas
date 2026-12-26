@@ -2,6 +2,7 @@
 
 use App\Livewire\MarkerNavigation;
 use App\Livewire\Problemas\ProblemaDinamico;
+use App\Models\CoursePage;
 use App\Models\Module;
 use App\Models\ModuleItem;
 use App\Models\Problem;
@@ -139,4 +140,58 @@ test('returning from a marker restores the validated step and typed answer witho
     $second->update(['correct_answer' => '21']);
     Livewire::actingAs($this->student)->withQueryParams(['marker_return' => $token])
         ->test(ProblemaDinamico::class, ['problemId' => $this->problem->id])->assertSet('currentStepIndex', 1);
+});
+
+test('criterios and bibliografia markers appear in catalog, resolve cleanly, and expose marker root attributes', function () {
+    $criterios = CoursePage::where('slug', CoursePage::SLUG_CRITERIOS)->firstOrFail();
+    $bibliografia = CoursePage::where('slug', CoursePage::SLUG_BIBLIOGRAFIA)->firstOrFail();
+
+    $criterios->update([
+        'content' => '<p><mark data-concept-id="crit-1" data-concept-title="Ponderación global">40 %</mark></p>',
+    ]);
+    $bibliografia->update([
+        'content' => '<ul><li><mark data-concept-id="bib-1" data-concept-title="Shigley">Budynas &amp; Nisbett</mark></li></ul>',
+    ]);
+
+    $catalog = collect($this->service->catalog());
+    $critEntry = $catalog->firstWhere('marker_id', 'crit-1');
+    $bibEntry = $catalog->firstWhere('marker_id', 'bib-1');
+
+    expect($critEntry)->not->toBeNull()
+        ->and($critEntry['source'])->toBe('course_page')
+        ->and($critEntry['source_id'])->toBe($criterios->id)
+        ->and($critEntry['url'])->toEndWith('/alumno/criterios');
+
+    expect($bibEntry)->not->toBeNull()
+        ->and($bibEntry['source'])->toBe('course_page')
+        ->and($bibEntry['source_id'])->toBe($bibliografia->id)
+        ->and($bibEntry['url'])->toEndWith('/alumno/bibliografia');
+
+    $resolvedCrit = $this->service->resolve($this->student->id, [
+        'source' => 'course_page',
+        'source_id' => $criterios->id,
+        'marker_id' => 'crit-1',
+    ]);
+    expect($resolvedCrit['ok'])->toBeTrue()
+        ->and($resolvedCrit['course_page_id'])->toBe($criterios->id)
+        ->and($resolvedCrit['url'])->toEndWith('/alumno/criterios');
+
+    $missing = $this->service->resolve($this->student->id, [
+        'source' => 'course_page',
+        'source_id' => $bibliografia->id,
+        'marker_id' => 'inexistente',
+    ]);
+    expect($missing['ok'])->toBeFalse();
+
+    $this->actingAs($this->student)
+        ->get(route('student.criterios'))
+        ->assertOk()
+        ->assertSee('data-marker-source="course_page"', false)
+        ->assertSee('data-marker-source-id="'.$criterios->id.'"', false);
+
+    $this->actingAs($this->student)
+        ->get(route('student.bibliografia'))
+        ->assertOk()
+        ->assertSee('data-marker-source="course_page"', false)
+        ->assertSee('data-marker-source-id="'.$bibliografia->id.'"', false);
 });

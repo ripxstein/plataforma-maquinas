@@ -37,6 +37,15 @@ class CoursePage extends Model
         return 'course_page_'.$slug;
     }
 
+    public function studentRouteName(): ?string
+    {
+        return match ($this->slug) {
+            self::SLUG_CRITERIOS => 'student.criterios',
+            self::SLUG_BIBLIOGRAFIA => 'student.bibliografia',
+            default => null,
+        };
+    }
+
     public static function findBySlug(string $slug): ?self
     {
         $key = self::cacheKey($slug);

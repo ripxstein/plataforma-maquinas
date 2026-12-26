@@ -280,8 +280,9 @@
             }
         },
         async reveal(result, operation) {
-            const source = result.step_id ? 'step' : result.problem_id ? 'problem' : 'reading';
-            const root = document.querySelector(`[data-marker-source="${source}"][data-marker-source-id="${result.step_id || result.problem_id || result.item_id}"]`);
+            const source = result.course_page_id ? 'course_page' : result.step_id ? 'step' : result.problem_id ? 'problem' : 'reading';
+            const sourceId = result.course_page_id || result.step_id || result.problem_id || result.item_id;
+            const root = document.querySelector(`[data-marker-source="${source}"][data-marker-source-id="${sourceId}"]`);
             const target = root?.querySelector(`[data-concept-id="${CSS.escape(result.marker_id)}"]`);
             if (!target) {
                 this.message = result.step_id ? 'Avanza en los pasos del ejercicio o ejemplo hasta que se muestre la sección de esta marca.'
