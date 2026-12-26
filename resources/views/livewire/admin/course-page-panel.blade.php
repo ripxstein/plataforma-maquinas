@@ -1,6 +1,66 @@
-<div>
+<div
+    x-data="{
+        navController: null,
+        isDirty() {
+            const raw = this.$wire.initialSnapshot;
+            if (!raw) return false;
+            let snap;
+            try { snap = JSON.parse(raw); } catch { return false; }
+            return (
+                String(this.$wire.title ?? '') !== snap.title ||
+                String(this.$wire.content ?? '') !== snap.content
+            );
+        },
+        init() {
+            this.navController = new AbortController();
+            document.addEventListener('livewire:navigate', (event) => {
+                if (this.$wire.showUnsavedModal) {
+                    event.preventDefault();
+                    return;
+                }
+                if (!this.isDirty()) return;
+                event.preventDefault();
+                const dest = event.detail?.url?.href || (event.detail?.url ? String(event.detail.url) : '');
+                this.$wire.confirmLeaveTo(dest);
+            }, { signal: this.navController.signal });
+        },
+        destroy() {
+            this.navController?.abort();
+        }
+    }"
+>
     <section class="hero" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-        <div>
+        <div
+    x-data="{
+        navController: null,
+        isDirty() {
+            const raw = this.$wire.initialSnapshot;
+            if (!raw) return false;
+            let snap;
+            try { snap = JSON.parse(raw); } catch { return false; }
+            return (
+                String(this.$wire.title ?? '') !== snap.title ||
+                String(this.$wire.content ?? '') !== snap.content
+            );
+        },
+        init() {
+            this.navController = new AbortController();
+            document.addEventListener('livewire:navigate', (event) => {
+                if (this.$wire.showUnsavedModal) {
+                    event.preventDefault();
+                    return;
+                }
+                if (!this.isDirty()) return;
+                event.preventDefault();
+                const dest = event.detail?.url?.href || (event.detail?.url ? String(event.detail.url) : '');
+                this.$wire.confirmLeaveTo(dest);
+            }, { signal: this.navController.signal });
+        },
+        destroy() {
+            this.navController?.abort();
+        }
+    }"
+>
             <h2>{{ $heroTitle }}</h2>
             <p>{{ $heroDescription }}</p>
         </div>
@@ -78,4 +138,30 @@
             </div>
         </div>
     </section>
+
+    @if ($showUnsavedModal)
+        <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="course-page-unsaved-title">
+            <div class="admin-modal" style="max-width: 480px;">
+                <div class="admin-modal-header">
+                    <h3 id="course-page-unsaved-title">⚠️ Cambios sin guardar</h3>
+                    <button type="button" class="modal-close-btn" wire:click="cancelLeave" aria-label="Seguir editando">&times;</button>
+                </div>
+
+                <div class="admin-modal-body">
+                    <p style="margin: 0; font-size: 0.98rem; line-height: 1.55; color: var(--texto);">
+                        Tienes cambios sin guardar en esta sección. Si sales ahora, perderás las modificaciones que realizaste desde el último guardado.
+                    </p>
+                </div>
+
+                <div class="admin-modal-footer">
+                    <button type="button" class="btn-secondary" wire:click="cancelLeave">
+                        Seguir editando
+                    </button>
+                    <button type="button" class="btn-secondary btn-danger" wire:click="discardAndLeave">
+                        Salir sin guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

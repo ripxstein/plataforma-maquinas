@@ -17,6 +17,15 @@ class CoursePagePanel extends Component
 
     public ?string $updatedAt = null;
 
+    #[Locked]
+    public string $initialSnapshot = '';
+
+    #[Locked]
+    public bool $showUnsavedModal = false;
+
+    #[Locked]
+    public ?string $pendingLeaveUrl = null;
+
     public function mount(string $slug): void
     {
         $defaults = CoursePage::defaults();
@@ -35,6 +44,7 @@ class CoursePagePanel extends Component
         $this->title = $page->title;
         $this->content = (string) ($page->content ?? '');
         $this->updatedAt = $page->updated_at?->format('d/m/Y H:i');
+        $this->markClean();
     }
 
     public function save(): void
@@ -60,8 +70,65 @@ class CoursePagePanel extends Component
         $this->title = $page->title;
         $this->content = (string) ($page->content ?? '');
         $this->updatedAt = $page->updated_at?->format('d/m/Y H:i');
+        $this->markClean();
 
         session()->flash('message', 'Cambios guardados correctamente.');
+    }
+
+    public function confirmLeaveTo(string $url): void
+    {
+        $this->pendingLeaveUrl = $this->sanitizeInternalUrl($url);
+        $this->showUnsavedModal = true;
+    }
+
+    public function cancelLeave(): void
+    {
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+    }
+
+    public function discardAndLeave(): void
+    {
+        $targetUrl = $this->pendingLeaveUrl ?: route('admin.inicio');
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+        $this->initialSnapshot = '';
+
+        $this->redirect($targetUrl, navigate: true);
+    }
+
+    private function markClean(): void
+    {
+        $this->initialSnapshot = json_encode([
+            'title' => (string) $this->title,
+            'content' => (string) $this->content,
+        ], JSON_UNESCAPED_UNICODE);
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+    }
+
+    private function sanitizeInternalUrl(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return null;
+        }
+
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return $url;
+        }
+
+        $parsed = parse_url($url);
+        $currentHost = request()->getHost();
+        if (! empty($parsed['host']) && $parsed['host'] === $currentHost) {
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? '?'.$parsed['query'] : '';
+            $fragment = isset($parsed['fragment']) ? '#'.$parsed['fragment'] : '';
+
+            return $path.$query.$fragment;
+        }
+
+        return null;
     }
 
     private function sanitizeHtml(?string $content): ?string

@@ -112,3 +112,33 @@ test('course page cache stores plain attributes compatible with serializable_cla
         ->and($cached)->toBeArray()
         ->and($cached['slug'])->toBe(CoursePage::SLUG_CRITERIOS);
 });
+
+test('criterios and bibliografia editors warn on unsaved navigation and clear state after saving', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    foreach ([CoursePage::SLUG_CRITERIOS, CoursePage::SLUG_BIBLIOGRAFIA] as $slug) {
+        $component = Livewire::actingAs($admin)
+            ->test(CoursePagePanel::class, ['slug' => $slug])
+            ->set('title', 'Título editado sin guardar')
+            ->call('confirmLeaveTo', 'https://evil.example/phishing')
+            ->assertSet('showUnsavedModal', true)
+            ->assertSet('pendingLeaveUrl', null)
+            ->assertSee('Cambios sin guardar')
+            ->call('cancelLeave')
+            ->assertSet('showUnsavedModal', false)
+            ->assertSet('title', 'Título editado sin guardar')
+            ->call('confirmLeaveTo', route('admin.contenido'))
+            ->assertSet('showUnsavedModal', true)
+            ->call('discardAndLeave')
+            ->assertRedirect(route('admin.contenido'));
+
+        // Guardar vuelve a dejar el snapshot limpio
+        Livewire::actingAs($admin)
+            ->test(CoursePagePanel::class, ['slug' => $slug])
+            ->set('title', 'Título guardado '.$slug)
+            ->call('save')
+            ->assertSet('showUnsavedModal', false);
+
+        expect(CoursePage::where('slug', $slug)->value('title'))->toBe('Título guardado '.$slug);
+    }
+});

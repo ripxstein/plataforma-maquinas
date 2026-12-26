@@ -309,3 +309,105 @@ test('inactive problems are not displayed in modulo viewer for students', functi
         ->assertSee('Problema Activo Visible')
         ->assertDontSee('Problema Inactivo Oculto');
 });
+
+test('builder exits cleanly without warning when no changes were made', function () {
+    $problem = Problem::create([
+        'module_item_id' => $this->reading->id,
+        'title' => 'Problema Sin Cambios',
+        'slug' => 'problema-sin-cambios-'.uniqid(),
+        'component' => 'problemas.problema-dinamico',
+        'order' => 1,
+        'percentage' => 30,
+    ]);
+
+    Livewire::actingAs($this->admin)
+        ->test(ComponentesPanel::class)
+        ->call('createComponent')
+        ->assertSet('viewMode', 'builder')
+        ->call('requestBackToList')
+        ->assertSet('showUnsavedModal', false)
+        ->assertSet('viewMode', 'list')
+        ->call('editComponent', $problem->id)
+        ->assertSet('viewMode', 'builder')
+        ->call('requestBackToList')
+        ->assertSet('showUnsavedModal', false)
+        ->assertSet('viewMode', 'list');
+});
+
+test('builder warns before leaving when general data or steps have unsaved changes', function () {
+    $problem = Problem::create([
+        'module_item_id' => $this->reading->id,
+        'title' => 'Problema Original',
+        'slug' => 'problema-original-'.uniqid(),
+        'component' => 'problemas.problema-dinamico',
+        'order' => 1,
+        'percentage' => 30,
+    ]);
+
+    $step = ProblemStep::create([
+        'problem_id' => $problem->id,
+        'step_number' => 1,
+        'title' => 'Paso Original',
+        'instruction' => 'Instrucción',
+        'answer_type' => 'numeric',
+        'correct_answer' => '10',
+    ]);
+
+    $component = Livewire::actingAs($this->admin)
+        ->test(ComponentesPanel::class)
+        ->call('editComponent', $problem->id)
+        ->set('title', 'Problema Editado Sin Guardar')
+        ->call('requestBackToList')
+        ->assertSet('showUnsavedModal', true)
+        ->assertSet('viewMode', 'builder')
+        ->assertSee('Cambios sin guardar')
+        ->assertSee('Salir sin guardar')
+        ->assertSee('Seguir editando');
+
+    // Seguir editando mantiene los cambios en el constructor
+    $component->call('cancelLeave')
+        ->assertSet('showUnsavedModal', false)
+        ->assertSet('viewMode', 'builder')
+        ->assertSet('title', 'Problema Editado Sin Guardar');
+
+    // Salir sin guardar descarta y regresa al listado sin modificar BD
+    $component->call('requestBackToList')
+        ->assertSet('showUnsavedModal', true)
+        ->call('discardAndLeave')
+        ->assertSet('showUnsavedModal', false)
+        ->assertSet('viewMode', 'list');
+
+    expect($problem->fresh()->title)->toBe('Problema Original');
+
+    // Modificar un paso también activa la advertencia y guardar la limpia
+    $component->call('editComponent', $problem->id)
+        ->call('openAddStepModal')
+        ->set('stepTitle', 'Nuevo Paso')
+        ->set('stepCorrectAnswer', '25')
+        ->call('saveStepModal')
+        ->call('requestBackToList')
+        ->assertSet('showUnsavedModal', true)
+        ->call('cancelLeave')
+        ->call('saveComponent')
+        ->call('requestBackToList')
+        ->assertSet('showUnsavedModal', false)
+        ->assertSet('viewMode', 'list');
+
+    expect($problem->fresh()->steps)->toHaveCount(2);
+    expect($step->fresh()->title)->toBe('Paso Original');
+});
+
+test('builder confirms external panel navigation and redirects only to internal urls', function () {
+    $component = Livewire::actingAs($this->admin)
+        ->test(ComponentesPanel::class)
+        ->call('createComponent')
+        ->set('title', 'Borrador')
+        ->call('confirmLeaveTo', 'https://evil.example/phishing')
+        ->assertSet('showUnsavedModal', true)
+        ->assertSet('pendingLeaveUrl', null)
+        ->call('cancelLeave')
+        ->call('confirmLeaveTo', route('admin.alumnos'))
+        ->assertSet('showUnsavedModal', true)
+        ->call('discardAndLeave')
+        ->assertRedirect(route('admin.alumnos'));
+});

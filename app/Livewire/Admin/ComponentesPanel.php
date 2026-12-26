@@ -11,6 +11,7 @@ use App\Services\ProblemWriter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -131,6 +132,19 @@ class ComponentesPanel extends Component
 
     public bool $previewCompleted = false;
 
+    // Unsaved changes guard state
+    #[Locked]
+    public string $initialSnapshot = '';
+
+    #[Locked]
+    public string $stepsSignature = '';
+
+    #[Locked]
+    public bool $showUnsavedModal = false;
+
+    #[Locked]
+    public ?string $pendingLeaveUrl = null;
+
     public function mount()
     {
         // Default init
@@ -174,6 +188,7 @@ class ComponentesPanel extends Component
 
         $this->resetPreviewSimulator();
         $this->viewMode = 'builder';
+        $this->markBuilderClean();
     }
 
     public function editComponent(int $id)
@@ -236,6 +251,7 @@ class ComponentesPanel extends Component
 
         $this->resetPreviewSimulator();
         $this->viewMode = 'builder';
+        $this->markBuilderClean();
     }
 
     public function saveComponent()
@@ -274,13 +290,165 @@ class ComponentesPanel extends Component
         $this->stepsData = $saved['steps'];
         session()->flash('message', '¡Componente interactivo guardado exitosamente!');
         $this->resetPreviewSimulator();
+        $this->markBuilderClean();
+    }
+
+    public function requestBackToList(): void
+    {
+        if ($this->hasUnsavedChanges()) {
+            $this->pendingLeaveUrl = null;
+            $this->showUnsavedModal = true;
+
+            return;
+        }
+
+        $this->backToList();
+    }
+
+    public function confirmLeaveTo(string $url): void
+    {
+        $this->pendingLeaveUrl = $this->sanitizeInternalUrl($url);
+        $this->showUnsavedModal = true;
+    }
+
+    public function cancelLeave(): void
+    {
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+    }
+
+    public function discardAndLeave(): void
+    {
+        $targetUrl = $this->pendingLeaveUrl;
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+        $this->initialSnapshot = '';
+        $this->stepsSignature = '';
+
+        if ($targetUrl) {
+            $this->redirect($targetUrl, navigate: true);
+
+            return;
+        }
+
+        $this->backToList();
     }
 
     public function backToList()
     {
         $this->viewMode = 'list';
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+        $this->initialSnapshot = '';
+        $this->stepsSignature = '';
         $this->resetValidation();
         $this->resetPreviewSimulator();
+    }
+
+    public function hasUnsavedChanges(): bool
+    {
+        if ($this->viewMode !== 'builder' || $this->initialSnapshot === '') {
+            return false;
+        }
+
+        return json_encode($this->currentBuilderSnapshot(), JSON_UNESCAPED_UNICODE) !== $this->initialSnapshot;
+    }
+
+    private function markBuilderClean(): void
+    {
+        $this->stepsSignature = $this->computeStepsSignature();
+        $this->initialSnapshot = json_encode($this->currentBuilderSnapshot(), JSON_UNESCAPED_UNICODE);
+        $this->showUnsavedModal = false;
+        $this->pendingLeaveUrl = null;
+    }
+
+    private function syncStepsSignature(): void
+    {
+        $this->stepsSignature = $this->computeStepsSignature();
+    }
+
+    private function currentBuilderSnapshot(): array
+    {
+        return [
+            'moduleItemId' => (string) ($this->moduleItemId ?? ''),
+            'title' => (string) $this->title,
+            'slug' => (string) $this->slug,
+            'content' => (string) ($this->content ?? ''),
+            'component' => (string) ($this->component ?: 'problemas.problema-dinamico'),
+            'order' => (string) $this->order,
+            'percentage' => (string) $this->percentage,
+            'isActive' => (bool) $this->isActive,
+            'isExample' => (bool) $this->isExample,
+            'stepsSignature' => $this->computeStepsSignature(),
+        ];
+    }
+
+    private function computeStepsSignature(): string
+    {
+        $normalized = [];
+
+        foreach ($this->stepsData as $step) {
+            $options = [];
+            foreach ($step['options'] ?? [] as $opt) {
+                $options[] = [
+                    'id' => isset($opt['id']) && $opt['id'] !== '' ? (int) $opt['id'] : null,
+                    'option_text' => (string) ($opt['option_text'] ?? ''),
+                    'is_correct' => (bool) ($opt['is_correct'] ?? false),
+                    'image_url' => (string) ($opt['image_url'] ?? ''),
+                    'image_alt' => (string) ($opt['image_alt'] ?? ''),
+                ];
+            }
+
+            $normalized[] = [
+                'id' => isset($step['id']) && $step['id'] !== '' ? (int) $step['id'] : null,
+                'step_number' => (int) ($step['step_number'] ?? 0),
+                'title' => (string) ($step['title'] ?? ''),
+                'instruction' => (string) ($step['instruction'] ?? ''),
+                'answer_type' => (string) ($step['answer_type'] ?? 'numeric'),
+                'allows_multiple_correct' => (bool) ($step['allows_multiple_correct'] ?? false),
+                'correct_answer' => (string) ($step['correct_answer'] ?? ''),
+                'tolerance' => (string) ($step['tolerance'] ?? '0.01'),
+                'tolerance_type' => (string) ($step['tolerance_type'] ?? 'absolute'),
+                'unit' => (string) ($step['unit'] ?? ''),
+                'success_message' => (string) ($step['success_message'] ?? ''),
+                'error_message' => (string) ($step['error_message'] ?? ''),
+                'reminder_message' => (string) ($step['reminder_message'] ?? ''),
+                'image_url' => (string) ($step['image_url'] ?? ''),
+                'image_alt' => (string) ($step['image_alt'] ?? ''),
+                'image_caption' => (string) ($step['image_caption'] ?? ''),
+                'image_source' => (string) ($step['image_source'] ?? ''),
+                'image_align' => (string) ($step['image_align'] ?? 'align-center'),
+                'image_max_width' => (string) ($step['image_max_width'] ?? '75%'),
+                'image_trigger' => (string) ($step['image_trigger'] ?? 'always'),
+                'options' => $options,
+            ];
+        }
+
+        return sha1(json_encode($normalized, JSON_UNESCAPED_UNICODE));
+    }
+
+    private function sanitizeInternalUrl(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return null;
+        }
+
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+            return $url;
+        }
+
+        $parsed = parse_url($url);
+        $currentHost = request()->getHost();
+        if (! empty($parsed['host']) && $parsed['host'] === $currentHost) {
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? '?'.$parsed['query'] : '';
+            $fragment = isset($parsed['fragment']) ? '#'.$parsed['fragment'] : '';
+
+            return $path.$query.$fragment;
+        }
+
+        return null;
     }
 
     public function duplicateComponent(int $id)
@@ -422,6 +590,7 @@ class ComponentesPanel extends Component
 
             $this->closeStepModal();
             $this->resetPreviewSimulator();
+            $this->syncStepsSignature();
 
             return;
         }
@@ -483,6 +652,7 @@ class ComponentesPanel extends Component
 
         $this->showStepModal = false;
         $this->resetPreviewSimulator();
+        $this->syncStepsSignature();
     }
 
     public function closeStepModal()
@@ -512,6 +682,7 @@ class ComponentesPanel extends Component
         array_splice($this->stepsData, $index + 1, 0, [$cloned]);
         $this->reindexSteps();
         $this->resetPreviewSimulator();
+        $this->syncStepsSignature();
     }
 
     public function deleteStep(int $index)
@@ -520,6 +691,7 @@ class ComponentesPanel extends Component
             array_splice($this->stepsData, $index, 1);
             $this->reindexSteps();
             $this->resetPreviewSimulator();
+            $this->syncStepsSignature();
         }
     }
 
@@ -531,6 +703,7 @@ class ComponentesPanel extends Component
             $this->stepsData[$index] = $temp;
             $this->reindexSteps();
             $this->resetPreviewSimulator();
+            $this->syncStepsSignature();
         }
     }
 
@@ -542,6 +715,7 @@ class ComponentesPanel extends Component
             $this->stepsData[$index] = $temp;
             $this->reindexSteps();
             $this->resetPreviewSimulator();
+            $this->syncStepsSignature();
         }
     }
 

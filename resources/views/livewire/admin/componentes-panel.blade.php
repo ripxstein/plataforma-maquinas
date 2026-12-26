@@ -200,11 +200,50 @@
     <!-- VIEW MODE 2: VISUAL PROBLEM BUILDER & LIVE PREVIEW      -->
     <!-- ======================================================== -->
     @elseif($viewMode === 'builder')
-        <div wire:key="view-mode-builder">
+        <div
+            wire:key="view-mode-builder"
+            x-data="{
+                navController: null,
+                isDirty() {
+                    const raw = this.$wire.initialSnapshot;
+                    if (!raw || this.$wire.viewMode !== 'builder') return false;
+                    let snap;
+                    try { snap = JSON.parse(raw); } catch { return false; }
+                    return (
+                        String(this.$wire.moduleItemId ?? '') !== snap.moduleItemId ||
+                        String(this.$wire.title ?? '') !== snap.title ||
+                        String(this.$wire.slug ?? '') !== snap.slug ||
+                        String(this.$wire.content ?? '') !== snap.content ||
+                        String(this.$wire.component || 'problemas.problema-dinamico') !== snap.component ||
+                        String(this.$wire.order ?? '') !== snap.order ||
+                        String(this.$wire.percentage ?? '') !== snap.percentage ||
+                        Boolean(this.$wire.isActive) !== snap.isActive ||
+                        Boolean(this.$wire.isExample) !== snap.isExample ||
+                        String(this.$wire.stepsSignature ?? '') !== snap.stepsSignature
+                    );
+                },
+                init() {
+                    this.navController = new AbortController();
+                    document.addEventListener('livewire:navigate', (event) => {
+                        if (this.$wire.showUnsavedModal) {
+                            event.preventDefault();
+                            return;
+                        }
+                        if (!this.isDirty()) return;
+                        event.preventDefault();
+                        const dest = event.detail?.url?.href || (event.detail?.url ? String(event.detail.url) : '');
+                        this.$wire.confirmLeaveTo(dest);
+                    }, { signal: this.navController.signal });
+                },
+                destroy() {
+                    this.navController?.abort();
+                }
+            }"
+        >
         <!-- Builder Top Bar -->
         <section class="hero" style="padding: 20px 26px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <button class="btn-secondary" wire:click="backToList" style="display: flex; align-items: center; gap: 6px; font-size: 0.95rem;">
+                <button type="button" class="btn-secondary" wire:click="requestBackToList" style="display: flex; align-items: center; gap: 6px; font-size: 0.95rem;">
                     ← Volver al Listado
                 </button>
                 <div>
@@ -1147,6 +1186,35 @@
                         {{ $editingStepIndex !== null ? 'Actualizar Paso' : 'Agregar Paso' }}
                     </button>
                     <span x-show="optionUploads > 0" x-cloak role="status" class="text-sm text-slate-600">Espera a que termine de subir la imagen.</span>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- ======================================================== -->
+    <!-- MODAL: UNSAVED CHANGES CONFIRMATION                      -->
+    <!-- ======================================================== -->
+    @if($showUnsavedModal)
+        <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsaved-changes-modal-title">
+            <div class="admin-modal" style="max-width: 480px;">
+                <div class="admin-modal-header">
+                    <h3 id="unsaved-changes-modal-title">⚠️ Cambios sin guardar</h3>
+                    <button type="button" class="modal-close-btn" wire:click="cancelLeave" aria-label="Seguir editando">&times;</button>
+                </div>
+
+                <div class="admin-modal-body">
+                    <p style="margin: 0; font-size: 0.98rem; line-height: 1.55; color: var(--texto);">
+                        Tienes cambios sin guardar en este componente. Si sales ahora, perderás las modificaciones que realizaste desde el último guardado.
+                    </p>
+                </div>
+
+                <div class="admin-modal-footer">
+                    <button type="button" class="btn-secondary" wire:click="cancelLeave">
+                        Seguir editando
+                    </button>
+                    <button type="button" class="btn-secondary btn-danger" wire:click="discardAndLeave">
+                        Salir sin guardar
+                    </button>
                 </div>
             </div>
         </div>
