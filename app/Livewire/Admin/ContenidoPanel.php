@@ -12,10 +12,12 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ContenidoPanel extends Component
 {
     use WithFileUploads;
+    use WithPagination;
 
     public $editorImage = null;
 
@@ -96,7 +98,17 @@ class ContenidoPanel extends Component
             'items.problems' => fn ($q) => $q->select('id', 'module_item_id', 'title', 'component', 'order', 'percentage', 'is_example')->orderBy('order'),
         ])
             ->orderBy('order')
-            ->get(['id', 'title', 'slug', 'order']);
+            ->paginate(5, ['id', 'title', 'slug', 'order']);
+    }
+
+    #[Computed]
+    public function allModules()
+    {
+        return Module::with([
+            'items' => fn ($q) => $q->select('id', 'module_id', 'title', 'order')->orderBy('order'),
+        ])
+            ->orderBy('order')
+            ->get(['id', 'title', 'order']);
     }
 
     public function getSelectedModuleOrder(): int
@@ -105,7 +117,7 @@ class ContenidoPanel extends Component
             return 1;
         }
 
-        $mod = $this->modules->firstWhere('id', (int) $this->moduleIdForReading);
+        $mod = $this->allModules->firstWhere('id', (int) $this->moduleIdForReading);
 
         return $mod ? (int) $mod->order : 1;
     }
@@ -136,7 +148,7 @@ class ContenidoPanel extends Component
     public function closeSitemapDesigner(): void
     {
         $this->designerModuleId = null;
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
     }
 
     public function openModuleModal($id = null)
@@ -262,7 +274,7 @@ class ContenidoPanel extends Component
         );
 
         $this->closeModuleModal();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
         session()->flash('message', 'Módulo guardado correctamente.');
     }
 
@@ -271,7 +283,7 @@ class ContenidoPanel extends Component
         $module = Module::findOrFail($id);
 
         $module->delete();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
         session()->flash('message', 'Módulo eliminado.');
     }
 
@@ -310,7 +322,7 @@ class ContenidoPanel extends Component
         );
 
         $this->closeReadingModal();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
         session()->flash('message', 'Lectura guardada correctamente.');
     }
 
@@ -319,7 +331,7 @@ class ContenidoPanel extends Component
         $reading = ModuleItem::findOrFail($id);
 
         $reading->delete();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
         session()->flash('message', 'Lectura eliminada.');
     }
 
@@ -365,7 +377,7 @@ class ContenidoPanel extends Component
         );
 
         $this->closeProblemModal();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
 
         session()->flash('message', 'Problema guardado correctamente.');
     }
@@ -375,7 +387,7 @@ class ContenidoPanel extends Component
         $problem = Problem::findOrFail($id);
 
         $problem->delete();
-        unset($this->modules);
+        unset($this->modules, $this->allModules);
 
         session()->flash('message', 'Problema eliminado.');
     }

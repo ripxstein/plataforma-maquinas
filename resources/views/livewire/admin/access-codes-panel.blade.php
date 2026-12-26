@@ -44,7 +44,7 @@
                     </thead>
 
                     <tbody>
-                        @foreach ($codes as $accessCode)
+                        @forelse ($codes as $accessCode)
                         <tr>
                             <td><strong>{{ $accessCode->code }}</strong></td>
                             <td>{{ $accessCode->group_name }}</td>
@@ -83,9 +83,17 @@
                                 </button>
                             </td>
                         </tr>
-                        @endforeach
+                        @empty
+                        <tr>
+                            <td colspan="4">No hay códigos de acceso registrados.</td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <div style="margin-top:18px;">
+                {{ $codes->links() }}
             </div>
         </div>
     </section>

@@ -4,9 +4,12 @@ namespace App\Livewire\Admin;
 
 use App\Models\AccessCode;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class AccessCodesPanel extends Component
 {
+    use WithPagination;
+
     public $code;
 
     public $group_name;
@@ -69,7 +72,7 @@ class AccessCodesPanel extends Component
     public function render()
     {
         return view('livewire.admin.access-codes-panel', [
-            'codes' => AccessCode::orderBy('group_name')->get(),
+            'codes' => AccessCode::orderBy('group_name')->paginate(10),
         ]);
     }
 }

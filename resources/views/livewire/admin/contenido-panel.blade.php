@@ -23,7 +23,7 @@
     <section class="content-section">
         <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
             <h3>Estructura del Contenido del Curso</h3>
-            <span class="badge">{{ $modules->count() }} Módulos en total</span>
+            <span class="badge">{{ $modules->total() }} Módulos en total</span>
         </div>
 
         <div class="section-body">
@@ -142,6 +142,10 @@
                     </div>
                 </div>
             @endforeach
+
+            <div style="margin-top: 18px;">
+                {{ $modules->links() }}
+            </div>
         </div>
     </section>
 
@@ -192,7 +196,7 @@
                         <label class="form-label">Módulo Perteneciente</label>
                         <select class="admin-select" wire:model="moduleIdForReading">
                             <option value="">-- Selecciona el módulo --</option>
-                            @foreach($modules as $m)
+                            @foreach($this->allModules as $m)
                                 <option value="{{ $m->id }}">{{ $m->order }}. {{ $m->title }}</option>
                             @endforeach
                         </select>
@@ -255,7 +259,7 @@
                         <label class="form-label">Lectura Asociada</label>
                         <select class="admin-select" wire:model="readingIdForProblem">
                             <option value="">-- Selecciona la lectura --</option>
-                            @foreach($modules as $m)
+                            @foreach($this->allModules as $m)
                                 <optgroup label="Módulo {{ $m->order }}: {{ $m->title }}">
                                     @foreach($m->items as $r)
                                         <option value="{{ $r->id }}">📖 {{ $r->title }}</option>

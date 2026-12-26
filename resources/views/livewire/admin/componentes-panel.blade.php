@@ -50,7 +50,7 @@
                     </div>
 
                     <div style="font-size: 0.9rem; color: var(--gris); font-weight: 600;">
-                        Mostrando {{ $problemsList->count() }} componente(s)
+                        Mostrando {{ $problemsList->count() }} de {{ $problemsList->total() }} componente(s)
                     </div>
                 </div>
             </div>
@@ -60,7 +60,7 @@
         <section class="content-section">
             <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
                 <h3>Listado de Problemas Interactivos</h3>
-                <span class="badge">{{ $problemsList->count() }} Registrados</span>
+                <span class="badge">{{ $problemsList->total() }} Registrados</span>
             </div>
 
             <div class="section-body">
@@ -186,6 +186,10 @@
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    <div style="margin-top: 18px;">
+                        {{ $problemsList->links() }}
                     </div>
                 @endif
             </div>

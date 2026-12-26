@@ -105,6 +105,10 @@
                     </tbody>
                 </table>
             </div>
+
+            <div style="margin-top:18px;">
+                {{ $alumnos->links() }}
+            </div>
         </div>
     </section>
 </div>

@@ -13,10 +13,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ComponentesPanel extends Component
 {
     use WithFileUploads;
+    use WithPagination;
 
     // View state: 'list' or 'builder'
     public string $viewMode = 'list';
@@ -27,6 +29,21 @@ class ComponentesPanel extends Component
     public string $moduleFilter = '';
 
     public string $typeFilter = ''; // '', 'examples', 'exercises'
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingModuleFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingTypeFilter(): void
+    {
+        $this->resetPage();
+    }
 
     // Active Problem Data (General Settings)
     public ?int $problemId = null;
@@ -750,7 +767,7 @@ class ComponentesPanel extends Component
                 $query->where('is_example', false);
             }
 
-            $problemsList = $query->get();
+            $problemsList = $query->paginate(10);
         }
 
         return view('livewire.admin.componentes-panel', [
