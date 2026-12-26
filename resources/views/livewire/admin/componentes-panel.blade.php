@@ -536,12 +536,12 @@
 
                             @if($isUnlocked)
                                 <div class="pstep" style="margin-top: {{ $index > 0 ? '14px' : '4px' }}; background: {{ $isStepDone ? '#fafffa' : '#ffffff' }}; border: 1px solid {{ $isStepDone ? '#b2e2bd' : '#c7d9ee' }}; border-radius: 12px; padding: 14px; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <div class="tag" style="background: {{ $isStepDone ? '#e7f7ea' : '#dcecff' }}; color: {{ $isStepDone ? '#1e7e34' : '#103b73' }}; margin: 0; font-size: 0.78rem;">
+                                    <div class="pstep-header" style="margin-bottom: 6px;">
+                                        <div class="tag pstep-title-tag" style="background: {{ $isStepDone ? '#e7f7ea' : '#dcecff' }}; color: {{ $isStepDone ? '#1e7e34' : '#103b73' }}; font-size: 0.78rem;">
                                             {{ $isStepDone ? '✔ ' : '' }}Paso {{ $stepNum }}: {{ $step['title'] }}
                                         </div>
                                         @if($isStepDone)
-                                            <span style="font-size: 0.75rem; color: #25623b; font-weight: 700;">Completado</span>
+                                            <span class="pstep-status" style="font-size: 0.75rem; color: #25623b; font-weight: 700;">Completado</span>
                                         @endif
                                     </div>
 

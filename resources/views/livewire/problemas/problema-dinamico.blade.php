@@ -1,15 +1,15 @@
 <div class="steps problem-dynamic-container" id="problem-dyn-{{ $problemId }}">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h5 style="margin: 0; color: {{ $problem->is_example ? 'var(--azul-secundario)' : '#25623b' }}; font-size: 1.15rem; font-weight: 700;">
+    <div class="problem-dynamic-header">
+        <h5 class="problem-dynamic-title" style="color: {{ $problem->is_example ? 'var(--azul-secundario)' : '#25623b' }};">
             {{ $problem->title }}
         </h5>
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="problem-dynamic-meta">
             @if($problem->is_example)
-                <span class="tag" style="background: #eaf3fd; color: var(--azul-secundario); border: 1px solid #9fc4ec; margin: 0; font-weight: 700;">
+                <span class="tag problem-dynamic-badge" style="background: #eaf3fd; color: var(--azul-secundario); border: 1px solid #9fc4ec; font-weight: 700;">
                     📘 Ejemplo Guiado
                 </span>
             @endif
-            <span class="tag" style="background: {{ $problem->is_example ? '#f0f6ff' : '#e7f7ea' }}; color: {{ $problem->is_example ? 'var(--azul-oscuro)' : '#25623b' }}; border: 1px solid {{ $problem->is_example ? '#c7d9ee' : '#7bc28a' }}; margin: 0;">
+            <span class="tag problem-dynamic-badge" style="background: {{ $problem->is_example ? '#f0f6ff' : '#e7f7ea' }}; color: {{ $problem->is_example ? 'var(--azul-oscuro)' : '#25623b' }}; border: 1px solid {{ $problem->is_example ? '#c7d9ee' : '#7bc28a' }};">
                 {{ $steps->count() }} {{ $steps->count() === 1 ? 'Paso' : 'Pasos' }}
             </span>
         </div>
@@ -32,13 +32,13 @@
         @endphp
 
         @if($isUnlocked)
-            <div wire:key="problem-{{ $problemId }}-step-{{ $step->id }}" class="pstep" style="margin-top: {{ $index > 0 ? '16px' : '6px' }}; background: {{ $isStepDone ? ($problem->is_example ? '#f7faff' : '#fafffa') : '#ffffff' }}; border: 1px solid {{ $isStepDone ? ($problem->is_example ? '#bcd6f5' : '#b2e2bd') : '#c7d9ee' }}; border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <div class="tag" style="background: {{ $isStepDone ? ($problem->is_example ? '#dcecff' : '#e7f7ea') : '#dcecff' }}; color: {{ $isStepDone ? ($problem->is_example ? '#103b73' : '#1e7e34') : '#103b73' }}; margin: 0; font-weight: 700;">
+            <div wire:key="problem-{{ $problemId }}-step-{{ $step->id }}" class="pstep problem-dynamic-step" style="margin-top: {{ $index > 0 ? '16px' : '6px' }}; background: {{ $isStepDone ? ($problem->is_example ? '#f7faff' : '#fafffa') : '#ffffff' }}; border: 1px solid {{ $isStepDone ? ($problem->is_example ? '#bcd6f5' : '#b2e2bd') : '#c7d9ee' }};">
+                <div class="pstep-header">
+                    <div class="tag pstep-title-tag" style="background: {{ $isStepDone ? ($problem->is_example ? '#dcecff' : '#e7f7ea') : '#dcecff' }}; color: {{ $isStepDone ? ($problem->is_example ? '#103b73' : '#1e7e34') : '#103b73' }};">
                         {{ $isStepDone ? '✔ ' : '' }}Paso {{ $step->step_number ?? $stepNum }}: {{ $step->title }}
                     </div>
                     @if($isStepDone)
-                        <span style="font-size: 0.8rem; color: {{ $problem->is_example ? 'var(--azul-secundario)' : '#25623b' }}; font-weight: 600;">
+                        <span class="pstep-status" style="color: {{ $problem->is_example ? 'var(--azul-secundario)' : '#25623b' }};">
                             {{ $problem->is_example ? 'Revisado' : 'Completado' }}
                         </span>
                     @endif
@@ -100,24 +100,24 @@
                     {{-- Input Response Section for Evaluated Exercise --}}
                     <div style="margin-top: 14px;">
                         @if($step->answer_type === 'numeric')
-                            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-                                <label style="font-weight: 600; font-size: 0.95rem; color: var(--azul-oscuro);">
+                            <div class="pstep-answer-row">
+                                <label class="pstep-answer-label">
                                     Tu respuesta:
                                 </label>
-                                <div style="display: flex; align-items: center; gap: 6px;">
+                                <div class="pstep-numeric-group">
                                     <input 
                                         type="number" 
                                         step="any" 
                                         wire:model="answers.{{ $step->id }}"
                                         placeholder="0.00"
-                                        style="padding: 8px 12px; border: 1px solid var(--borde); border-radius: 10px; font-size: 1rem; width: 160px;"
+                                        class="pstep-numeric-input"
                                         @disabled($isStepDone)
                                         wire:keydown.enter="checkStep({{ $step->id }})"
                                         wire:loading.attr="disabled"
                                         wire:target="checkStep({{ $step->id }})"
                                     >
                                     @if($step->unit)
-                                        <span class="badge" style="background: #f0f6ff; color: var(--azul-oscuro); font-size: 0.85rem;">
+                                        <span class="badge pstep-unit-badge">
                                             {{ $step->unit }}
                                         </span>
                                     @endif
@@ -214,7 +214,7 @@
                                     type="text" 
                                     wire:model="answers.{{ $step->id }}"
                                     placeholder="Escribe tu respuesta..."
-                                    style="padding: 8px 12px; border: 1px solid var(--borde); border-radius: 10px; font-size: 0.95rem; min-width: 240px;"
+                                    style="padding: 8px 12px; border: 1px solid var(--borde); border-radius: 10px; font-size: 0.95rem; min-width: 0; width: 100%; max-width: 320px; flex: 1 1 180px;"
                                     @disabled($isStepDone)
                                     wire:keydown.enter="checkStep({{ $step->id }})"
                                     wire:loading.attr="disabled"

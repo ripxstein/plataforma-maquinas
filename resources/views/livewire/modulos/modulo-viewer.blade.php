@@ -200,7 +200,7 @@
                     {{-- BLOQUE 1: EJEMPLOS RESUELTOS (PASO A PASO) --}}
                     @if ($exampleProblems->isNotEmpty())
                         <div style="margin-top: 26px;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 2px solid #dcecff; padding-bottom: 8px;">
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; border-bottom: 2px solid #dcecff; padding-bottom: 8px;">
                                 <h4 style="margin: 0; color: var(--azul-oscuro); font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
                                     <span>📘</span>
                                     <span>Ejemplos Resueltos (Paso a paso)</span>
@@ -282,13 +282,13 @@
                     {{-- BLOQUE 2: PROBLEMAS A RESOLVER (EVALUADOS) --}}
                     @if ($exerciseProblems->isNotEmpty())
                         <div style="margin-top: 28px;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 2px solid #e2ebd8; padding-bottom: 8px;">
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; border-bottom: 2px solid #e2ebd8; padding-bottom: 8px;">
                                 <h4 style="margin: 0; color: #1e5a32; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
                                     <span>✏️</span>
                                     <span>Problemas a Resolver</span>
                                 </h4>
                                 @if (!$this->areExamplesCompleted($item->id) && $exampleProblems->isNotEmpty())
-                                    <span class="tag" style="background: #fff3cd; color: #856404; border: 1px solid #ffeeba; font-size: 0.8rem; margin: 0;">
+                                    <span class="tag" style="background: #fff3cd; color: #856404; border: 1px solid #ffeeba; font-size: 0.8rem; margin: 0; border-radius: 12px;">
                                         🔒 Requiere revisar los ejemplos primero
                                     </span>
                                 @endif
