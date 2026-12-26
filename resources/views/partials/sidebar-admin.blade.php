@@ -26,6 +26,14 @@
             href="{{ route('admin.componentes') }}" wire:navigate>
             Componentes
         </a>
+        <a class="nav-link {{ request()->routeIs('admin.criterios') ? 'active' : '' }}"
+            href="{{ route('admin.criterios') }}" wire:navigate>
+            Criterios
+        </a>
+        <a class="nav-link {{ request()->routeIs('admin.bibliografia') ? 'active' : '' }}"
+            href="{{ route('admin.bibliografia') }}" wire:navigate>
+            Bibliografía
+        </a>
         <a class="nav-link {{ request()->routeIs('admin.codigos') ? 'active' : '' }}"
             href="{{ route('admin.codigos') }}" wire:navigate>
             Códigos de acceso
